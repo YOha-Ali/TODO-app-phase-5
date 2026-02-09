@@ -1,0 +1,275 @@
+# Default values for phase5-services
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Global settings
+global:
+  # Docker image registry
+  imageRegistry: docker.io
+  # Image pull policy
+  imagePullPolicy: IfNotPresent
+  # Namespace
+  namespace: default
+
+# Image settings (override with --set image.tag=<commit-sha> in CI/CD)
+image:
+  registry: docker.io
+  # Image repository prefix (e.g., username/org)
+  repository: todo
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Dapr configuration
+dapr:
+  enabled: true
+  # Dapr sidecar image
+  image: daprio/daprd:1.12.0
+  # Dapr app protocol
+  appProtocol: http
+  # Dapr log level
+  logLevel: info
+  # Dapr metrics
+  metricsEnabled: true
+  metricsPort: 9090
+
+# Recurring Tasks Service
+recurringTasks:
+  enabled: true
+  name: recurring-tasks
+  replicaCount: 1
+  image:
+    repository: todo/recurring-tasks
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8001
+    targetPort: 8000
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    - name: LOG_LEVEL
+      value: "INFO"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+  healthCheck:
+    enabled: true
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health/ready
+        port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+# Reminder Service
+reminder:
+  enabled: true
+  name: reminder
+  replicaCount: 1
+  image:
+    repository: todo/reminder
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8002
+    targetPort: 8000
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    - name: LOG_LEVEL
+      value: "INFO"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+  healthCheck:
+    enabled: true
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health/ready
+        port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+# Notification Service
+notification:
+  enabled: true
+  name: notification
+  replicaCount: 1
+  image:
+    repository: todo/notification
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8003
+    targetPort: 8000
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    - name: LOG_LEVEL
+      value: "INFO"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+  healthCheck:
+    enabled: true
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health/ready
+        port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+# Audit Service
+audit:
+  enabled: true
+  name: audit
+  replicaCount: 1
+  image:
+    repository: todo/audit
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8004
+    targetPort: 8000
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    - name: LOG_LEVEL
+      value: "INFO"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+  healthCheck:
+    enabled: true
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health/ready
+        port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+# Secrets (reference existing Kubernetes secrets)
+secrets:
+  kafka:
+    name: kafka-secrets
+    create: false  # Secrets are created manually or via CI/CD
+  database:
+    name: db-secrets
+    create: false  # Secrets are created manually or via CI/CD
+
+# ConfigMaps
+configMaps:
+  enabled: true
+  data:
+    # Kafka topics
+    KAFKA_TOPIC_TASK_CREATED: "todo.tasks.created"
+    KAFKA_TOPIC_TASK_UPDATED: "todo.tasks.updated"
+    KAFKA_TOPIC_TASK_COMPLETED: "todo.tasks.completed"
+    KAFKA_TOPIC_TASK_DELETED: "todo.tasks.deleted"
+    KAFKA_TOPIC_REMINDER_SCHEDULED: "todo.reminders.scheduled"
+    KAFKA_TOPIC_REMINDER_TRIGGERED: "todo.reminders.triggered"
+    # Dapr component names
+    DAPR_PUBSUB_NAME: "kafka-pubsub"
+    DAPR_STATESTORE_NAME: "statestore"
+    DAPR_SECRETSTORE_NAME: "kubernetes-secrets"
+
+# Autoscaling (disabled by default for free tier)
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+# Service Account
+serviceAccount:
+  create: true
+  name: phase5-services
+  annotations: {}
+
+# Pod Security Context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+# Security Context
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: false
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}

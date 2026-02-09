@@ -1,0 +1,132 @@
+# Minikube-specific values for phase5-services
+# Usage: helm install phase5-services . -f values-minikube.yaml
+
+# Override global settings for local development
+global:
+  imageRegistry: docker.io
+  imagePullPolicy: Never  # Use local images built with minikube docker-env
+  namespace: default
+
+# Image settings for local development
+image:
+  registry: docker.io
+  repository: todo
+  tag: latest
+  pullPolicy: Never  # Don't pull from registry, use local images
+
+# Dapr configuration for Minikube
+dapr:
+  enabled: true
+  image: daprio/daprd:1.12.0
+  logLevel: debug  # More verbose logging for local development
+  metricsEnabled: true
+
+# Recurring Tasks Service - Minikube settings
+recurringTasks:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m  # Lower resource requests for local development
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  env:
+    - name: LOG_LEVEL
+      value: "DEBUG"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+    - name: ENVIRONMENT
+      value: "minikube"
+
+# Reminder Service - Minikube settings
+reminder:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  env:
+    - name: LOG_LEVEL
+      value: "DEBUG"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+    - name: ENVIRONMENT
+      value: "minikube"
+
+# Notification Service - Minikube settings
+notification:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  env:
+    - name: LOG_LEVEL
+      value: "DEBUG"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+    - name: ENVIRONMENT
+      value: "minikube"
+
+# Audit Service - Minikube settings
+audit:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  env:
+    - name: LOG_LEVEL
+      value: "DEBUG"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+    - name: ENVIRONMENT
+      value: "minikube"
+
+# Secrets - Use local Kafka and database
+secrets:
+  kafka:
+    name: kafka-secrets
+    create: false  # Create manually with local Kafka settings
+  database:
+    name: db-secrets
+    create: false  # Create manually with local PostgreSQL settings
+
+# ConfigMaps - Same as default
+configMaps:
+  enabled: true
+
+# Autoscaling - Disabled for local development
+autoscaling:
+  enabled: false
+
+# Node selector - Not needed for Minikube
+nodeSelector: {}
+
+# Tolerations - Not needed for Minikube
+tolerations: []
+
+# Affinity - Not needed for Minikube
+affinity: {}

@@ -1,0 +1,94 @@
+{{- if .Values.notification.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.notification.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: {{ .Values.notification.name }}
+    app.kubernetes.io/name: {{ .Values.notification.name }}
+    app.kubernetes.io/part-of: phase5-services
+    app.kubernetes.io/version: {{ .Chart.AppVersion }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.notification.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Values.notification.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.notification.name }}
+        app.kubernetes.io/name: {{ .Values.notification.name }}
+        app.kubernetes.io/part-of: phase5-services
+      annotations:
+        # Dapr annotations
+        dapr.io/enabled: "true"
+        dapr.io/app-id: {{ .Values.notification.name }}
+        dapr.io/app-port: "{{ .Values.notification.service.targetPort }}"
+        dapr.io/app-protocol: {{ .Values.dapr.appProtocol }}
+        dapr.io/log-level: {{ .Values.dapr.logLevel }}
+        dapr.io/enable-metrics: "{{ .Values.dapr.metricsEnabled }}"
+        dapr.io/metrics-port: "{{ .Values.dapr.metricsPort }}"
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: {{ .Values.notification.name }}
+        image: "{{ .Values.image.registry }}/{{ .Values.notification.image.repository }}:{{ .Values.notification.image.tag | default .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.notification.service.targetPort }}
+          protocol: TCP
+        env:
+        {{- range .Values.notification.env }}
+        - name: {{ .name }}
+          value: {{ .value | quote }}
+        {{- end }}
+        # Database connection from secret
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.secrets.database.name }}
+              key: connectionString
+        # Kafka configuration from ConfigMap
+        - name: KAFKA_TOPIC_REMINDER_TRIGGERED
+          valueFrom:
+            configMapKeyRef:
+              name: phase5-config
+              key: KAFKA_TOPIC_REMINDER_TRIGGERED
+        - name: DAPR_PUBSUB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: phase5-config
+              key: DAPR_PUBSUB_NAME
+        - name: DAPR_STATESTORE_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: phase5-config
+              key: DAPR_STATESTORE_NAME
+        {{- if .Values.notification.healthCheck.enabled }}
+        livenessProbe:
+          {{- toYaml .Values.notification.healthCheck.livenessProbe | nindent 10 }}
+        readinessProbe:
+          {{- toYaml .Values.notification.healthCheck.readinessProbe | nindent 10 }}
+        {{- end }}
+        resources:
+          {{- toYaml .Values.notification.resources | nindent 10 }}
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 10 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

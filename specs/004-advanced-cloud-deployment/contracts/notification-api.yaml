@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: Notification Service API
+  description: API for querying and managing user notifications
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8003
+    description: Local development
+  - url: http://notification-service:8003
+    description: Kubernetes cluster
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      operationId: healthCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+
+  /notifications:
+    get:
+      summary: List user's notifications
+      operationId: listNotifications
+      tags:
+        - Notifications
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: delivery_status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, sent, failed, read]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: List of notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  total:
+                    type: integer
+                    example: 150
+                  limit:
+                    type: integer
+                    example: 50
+                  offset:
+                    type: integer
+                    example: 0
+
+  /notifications/{id}/read:
+    post:
+      summary: Mark notification as read
+      operationId: markNotificationAsRead
+      tags:
+        - Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '404':
+          description: Notification not found
+
+  /notifications/unread-count:
+    get:
+      summary: Get count of unread notifications
+      operationId: getUnreadCount
+      tags:
+        - Notifications
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Unread notification count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: integer
+                    example: 456
+                  unread_count:
+                    type: integer
+                    example: 5
+
+components:
+  schemas:
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1001
+        user_id:
+          type: integer
+          example: 456
+        notification_type:
+          type: string
+          enum: [reminder, overdue, system]
+          example: "reminder"
+        task_id:
+          type: integer
+          nullable: true
+          example: 123
+        message:
+          type: string
+          example: "Reminder: Buy groceries and cook dinner is due in 1 hour"
+        delivery_status:
+          type: string
+          enum: [pending, sent, failed, read]
+          example: "sent"
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-02-10T17:00:05Z"
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+        retry_count:
+          type: integer
+          example: 0
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-02-10T17:00:00Z"
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        detail:
+          type: string

@@ -1,0 +1,93 @@
+# NOTE: Dapr components are deployed separately, not via this Helm chart.
+# This is because Dapr components are cluster-scoped resources that should be
+# managed independently from application deployments.
+#
+# To deploy Dapr components:
+#   kubectl apply -f dapr/components/
+#
+# Required Dapr components:
+# - pubsub-kafka.yaml (Kafka pubsub component)
+# - statestore-postgres.yaml (PostgreSQL state store component)
+# - secrets-kubernetes.yaml (Kubernetes secrets component)
+#
+# Verify components are loaded:
+#   dapr components -k
+#
+# Expected output:
+#   NAME                NAMESPACE  TYPE                 VERSION  SCOPES  CREATED              AGE
+#   kafka-pubsub        default    pubsub.kafka         v1               2026-02-09 10:00:00  1m
+#   statestore          default    state.postgresql     v1               2026-02-09 10:00:00  1m
+#   kubernetes-secrets  default    secretstores.kubernetes v1            2026-02-09 10:00:00  1m
+
+# If you want to include Dapr components in this Helm chart (not recommended),
+# uncomment the following and set dapr.deployComponents: true in values.yaml
+
+{{- if .Values.dapr.deployComponents | default false }}
+---
+# Kafka Pubsub Component
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kafka-pubsub
+  namespace: {{ .Values.global.namespace }}
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+  - name: brokers
+    secretKeyRef:
+      name: {{ .Values.secrets.kafka.name }}
+      key: brokers
+  - name: authType
+    value: "password"
+  - name: saslUsername
+    secretKeyRef:
+      name: {{ .Values.secrets.kafka.name }}
+      key: username
+  - name: saslPassword
+    secretKeyRef:
+      name: {{ .Values.secrets.kafka.name }}
+      key: password
+  - name: saslMechanism
+    value: "SCRAM-SHA-256"
+  - name: maxMessageBytes
+    value: "1048576"
+  - name: consumerGroup
+    value: "phase5-services"
+
+---
+# PostgreSQL State Store Component
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: statestore
+  namespace: {{ .Values.global.namespace }}
+spec:
+  type: state.postgresql
+  version: v1
+  metadata:
+  - name: connectionString
+    secretKeyRef:
+      name: {{ .Values.secrets.database.name }}
+      key: connectionString
+  - name: tableName
+    value: "dapr_state"
+  - name: metadataTableName
+    value: "dapr_metadata"
+  - name: timeout
+    value: "20"
+  - name: cleanupIntervalInSeconds
+    value: "3600"
+
+---
+# Kubernetes Secrets Component
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kubernetes-secrets
+  namespace: {{ .Values.global.namespace }}
+spec:
+  type: secretstores.kubernetes
+  version: v1
+  metadata: []
+{{- end }}

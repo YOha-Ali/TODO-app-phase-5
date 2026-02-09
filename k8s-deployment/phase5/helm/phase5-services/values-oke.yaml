@@ -1,0 +1,220 @@
+# Oracle OKE-specific values for phase5-services
+# Usage: helm install phase5-services . -f values-oke.yaml
+
+# Override global settings for Oracle OKE cloud deployment
+global:
+  imageRegistry: docker.io
+  imagePullPolicy: Always  # Always pull latest images from registry
+  namespace: default
+
+# Image settings for cloud deployment
+image:
+  registry: docker.io
+  repository: todo
+  tag: latest  # Override with --set image.tag=<commit-sha> in CI/CD
+  pullPolicy: Always
+
+# Dapr configuration for OKE
+dapr:
+  enabled: true
+  image: daprio/daprd:1.12.0
+  logLevel: info  # Production logging level
+  metricsEnabled: true
+
+# Recurring Tasks Service - OKE settings
+recurringTasks:
+  enabled: true
+  replicaCount: 1  # Single replica due to free tier constraints
+  resources:
+    requests:
+      cpu: 200m  # Optimized for OKE free tier (2 OCPU total)
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    - name: LOG_LEVEL
+      value: "INFO"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+    - name: ENVIRONMENT
+      value: "production"
+  healthCheck:
+    enabled: true
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health/ready
+        port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+# Reminder Service - OKE settings
+reminder:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    - name: LOG_LEVEL
+      value: "INFO"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+    - name: ENVIRONMENT
+      value: "production"
+  healthCheck:
+    enabled: true
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health/ready
+        port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+# Notification Service - OKE settings
+notification:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    - name: LOG_LEVEL
+      value: "INFO"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+    - name: ENVIRONMENT
+      value: "production"
+  healthCheck:
+    enabled: true
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health/ready
+        port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+# Audit Service - OKE settings
+audit:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    - name: LOG_LEVEL
+      value: "INFO"
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
+    - name: ENVIRONMENT
+      value: "production"
+  healthCheck:
+    enabled: true
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /health/ready
+        port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+# Secrets - Use Redpanda Cloud and Neon PostgreSQL
+secrets:
+  kafka:
+    name: kafka-secrets
+    create: false  # Create via CI/CD with actual Redpanda Cloud credentials
+  database:
+    name: db-secrets
+    create: false  # Create via CI/CD with actual Neon connection string
+
+# ConfigMaps - Same as default
+configMaps:
+  enabled: true
+
+# Autoscaling - Disabled for free tier (resource constraints)
+autoscaling:
+  enabled: false
+
+# Node selector - Use OKE free tier nodes
+nodeSelector:
+  node.kubernetes.io/instance-type: "VM.Standard.A1.Flex"
+
+# Tolerations - Allow scheduling on free tier nodes
+tolerations:
+  - key: "oci.oraclecloud.com/free-tier"
+    operator: "Equal"
+    value: "true"
+    effect: "NoSchedule"
+
+# Affinity - Spread pods across nodes for availability
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/part-of
+                operator: In
+                values:
+                  - phase5-services
+          topologyKey: kubernetes.io/hostname

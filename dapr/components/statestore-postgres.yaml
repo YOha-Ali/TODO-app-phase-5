@@ -1,0 +1,30 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: statestore
+  namespace: default
+spec:
+  type: state.postgresql
+  version: v1
+  metadata:
+  # PostgreSQL connection string
+  - name: connectionString
+    secretKeyRef:
+      name: db-secrets
+      key: connectionString
+
+  # Table name for state storage
+  - name: tableName
+    value: "dapr_state"
+
+  # Metadata table name
+  - name: metadataTableName
+    value: "dapr_metadata"
+
+  # Timeout for database operations (seconds)
+  - name: timeout
+    value: "20"
+
+  # Enable cleanup interval (seconds)
+  - name: cleanupIntervalInSeconds
+    value: "3600"

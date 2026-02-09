@@ -1,0 +1,299 @@
+# Event Schemas - Phase V
+
+**Format**: CloudEvents 1.0
+**Serialization**: JSON
+**Transport**: Kafka via Dapr Pubsub
+
+## CloudEvents Standard
+
+All events follow the [CloudEvents 1.0 specification](https://github.com/cloudevents/spec/blob/v1.0/spec.md).
+
+**Required Attributes**:
+- `specversion`: "1.0"
+- `type`: Event type (e.g., "com.todo.tasks.created")
+- `source`: Event source (e.g., "todo-backend")
+- `id`: Unique event identifier (UUID v4)
+- `time`: Timestamp in ISO 8601 format
+
+**Optional Attributes**:
+- `datacontenttype`: "application/json"
+- `subject`: Resource identifier (e.g., "tasks/123")
+
+---
+
+## Task Events
+
+### 1. Task Created Event
+
+**Topic**: `todo.tasks.created`
+**Type**: `com.todo.tasks.created`
+**Source**: `todo-backend`
+
+**Schema**:
+```json
+{
+  "specversion": "1.0",
+  "type": "com.todo.tasks.created",
+  "source": "todo-backend",
+  "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "time": "2026-02-09T10:30:00Z",
+  "datacontenttype": "application/json",
+  "subject": "tasks/123",
+  "data": {
+    "task_id": 123,
+    "user_id": 456,
+    "description": "Buy groceries",
+    "is_complete": false,
+    "due_date": "2026-02-10T18:00:00Z",
+    "recurring_definition_id": null,
+    "created_at": "2026-02-09T10:30:00Z"
+  }
+}
+```
+
+**Consumers**:
+- Audit Service (logs creation event)
+- Recurring Tasks Service (tracks task instances)
+
+---
+
+### 2. Task Updated Event
+
+**Topic**: `todo.tasks.updated`
+**Type**: `com.todo.tasks.updated`
+**Source**: `todo-backend`
+
+**Schema**:
+```json
+{
+  "specversion": "1.0",
+  "type": "com.todo.tasks.updated",
+  "source": "todo-backend",
+  "id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+  "time": "2026-02-09T11:00:00Z",
+  "datacontenttype": "application/json",
+  "subject": "tasks/123",
+  "data": {
+    "task_id": 123,
+    "user_id": 456,
+    "changes": {
+      "description": {
+        "old": "Buy groceries",
+        "new": "Buy groceries and cook dinner"
+      },
+      "due_date": {
+        "old": "2026-02-10T18:00:00Z",
+        "new": "2026-02-10T19:00:00Z"
+      }
+    },
+    "updated_at": "2026-02-09T11:00:00Z"
+  }
+}
+```
+
+**Consumers**:
+- Audit Service (logs update event with before/after state)
+- Reminder Service (updates reminder schedule if due_date changed)
+
+---
+
+### 3. Task Completed Event
+
+**Topic**: `todo.tasks.completed`
+**Type**: `com.todo.tasks.completed`
+**Source**: `todo-backend`
+
+**Schema**:
+```json
+{
+  "specversion": "1.0",
+  "type": "com.todo.tasks.completed",
+  "source": "todo-backend",
+  "id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+  "time": "2026-02-09T12:00:00Z",
+  "datacontenttype": "application/json",
+  "subject": "tasks/123",
+  "data": {
+    "task_id": 123,
+    "user_id": 456,
+    "is_complete": true,
+    "completed_at": "2026-02-09T12:00:00Z"
+  }
+}
+```
+
+**Consumers**:
+- Audit Service (logs completion event)
+- Reminder Service (cancels pending reminders for completed task)
+
+---
+
+### 4. Task Deleted Event
+
+**Topic**: `todo.tasks.deleted`
+**Type**: `com.todo.tasks.deleted`
+**Source**: `todo-backend`
+
+**Schema**:
+```json
+{
+  "specversion": "1.0",
+  "type": "com.todo.tasks.deleted",
+  "source": "todo-backend",
+  "id": "d4e5f6a7-b8c9-0123-def0-123456789013",
+  "time": "2026-02-09T13:00:00Z",
+  "datacontenttype": "application/json",
+  "subject": "tasks/123",
+  "data": {
+    "task_id": 123,
+    "user_id": 456,
+    "deleted_at": "2026-02-09T13:00:00Z"
+  }
+}
+```
+
+**Consumers**:
+- Audit Service (logs deletion event)
+- Reminder Service (cancels pending reminders for deleted task)
+
+---
+
+## Reminder Events
+
+### 5. Reminder Scheduled Event
+
+**Topic**: `todo.reminders.scheduled`
+**Type**: `com.todo.reminders.scheduled`
+**Source**: `reminder-service`
+
+**Schema**:
+```json
+{
+  "specversion": "1.0",
+  "type": "com.todo.reminders.scheduled",
+  "source": "reminder-service",
+  "id": "e5f6a7b8-c9d0-1234-ef01-234567890124",
+  "time": "2026-02-09T10:35:00Z",
+  "datacontenttype": "application/json",
+  "subject": "reminders/789",
+  "data": {
+    "reminder_id": 789,
+    "task_id": 123,
+    "user_id": 456,
+    "due_date": "2026-02-10T18:00:00Z",
+    "reminder_time": "2026-02-10T17:00:00Z",
+    "offset": "1h"
+  }
+}
+```
+
+**Consumers**:
+- Notification Service (prepares notification for delivery)
+
+---
+
+### 6. Reminder Triggered Event
+
+**Topic**: `todo.reminders.triggered`
+**Type**: `com.todo.reminders.triggered`
+**Source**: `reminder-service`
+
+**Schema**:
+```json
+{
+  "specversion": "1.0",
+  "type": "com.todo.reminders.triggered",
+  "source": "reminder-service",
+  "id": "f6a7b8c9-d0e1-2345-f012-345678901235",
+  "time": "2026-02-10T17:00:00Z",
+  "datacontenttype": "application/json",
+  "subject": "reminders/789",
+  "data": {
+    "reminder_id": 789,
+    "task_id": 123,
+    "user_id": 456,
+    "task_description": "Buy groceries and cook dinner",
+    "due_date": "2026-02-10T18:00:00Z",
+    "reminder_type": "upcoming"
+  }
+}
+```
+
+**Consumers**:
+- Notification Service (delivers notification to user)
+
+---
+
+## Event Publishing Guidelines
+
+### 1. Event Ordering
+
+- Events for the same task should be published in order
+- Use task_id as partition key to ensure ordering within a partition
+- Kafka guarantees ordering within a partition
+
+### 2. Idempotency
+
+- All event consumers must be idempotent
+- Use `event_id` (UUID) to detect and skip duplicate events
+- Audit service uses `event_id` as unique constraint
+
+### 3. Error Handling
+
+- Event publishing failures should not block task operations
+- Failed events are logged but not retried (fire-and-forget)
+- Consumers should handle missing events gracefully
+
+### 4. Schema Evolution
+
+- Add new fields as optional (backward compatible)
+- Never remove or rename existing fields (breaking change)
+- Use versioned event types for breaking changes (e.g., `com.todo.tasks.created.v2`)
+
+### 5. Event Retention
+
+- Kafka retention: 7 days (sufficient for replay)
+- Consumers should not rely on events older than 7 days
+- Audit service provides long-term event storage (90 days)
+
+---
+
+## Event Flow Diagrams
+
+### Task Creation Flow
+
+```
+User → Frontend → Backend → Dapr Sidecar → Kafka (todo.tasks.created)
+                                                ↓
+                                    ┌───────────┴───────────┐
+                                    ↓                       ↓
+                            Audit Service          Recurring Tasks Service
+                            (logs event)           (tracks instance)
+```
+
+### Reminder Flow
+
+```
+Reminder Service (scheduler) → Kafka (todo.reminders.triggered)
+                                        ↓
+                                Notification Service
+                                (delivers notification)
+                                        ↓
+                                    User (in-app)
+```
+
+### Task Completion Flow
+
+```
+User → Frontend → Backend → Dapr Sidecar → Kafka (todo.tasks.completed)
+                                                ↓
+                                    ┌───────────┴───────────┐
+                                    ↓                       ↓
+                            Audit Service          Reminder Service
+                            (logs event)           (cancels reminders)
+```
+
+---
+
+**Event Schema Status**: ✅ Complete
+**Next**: Create OpenAPI specifications for service APIs

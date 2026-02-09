@@ -1,0 +1,22 @@
+{{- if .Values.recurringTasks.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.recurringTasks.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: {{ .Values.recurringTasks.name }}
+    app.kubernetes.io/name: {{ .Values.recurringTasks.name }}
+    app.kubernetes.io/part-of: phase5-services
+    app.kubernetes.io/version: {{ .Chart.AppVersion }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  type: {{ .Values.recurringTasks.service.type }}
+  ports:
+  - port: {{ .Values.recurringTasks.service.port }}
+    targetPort: {{ .Values.recurringTasks.service.targetPort }}
+    protocol: TCP
+    name: http
+  selector:
+    app: {{ .Values.recurringTasks.name }}
+{{- end }}

@@ -1,0 +1,27 @@
+apiVersion: v2
+name: phase5-services
+description: Helm chart for Phase V microservices (recurring tasks, reminders, notifications, audit logging)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+
+keywords:
+  - todo
+  - microservices
+  - dapr
+  - kafka
+  - event-driven
+
+maintainers:
+  - name: Todo Team
+    email: team@todo.example.com
+
+# Dependencies (none - all components are self-contained)
+dependencies: []
+
+# Annotations
+annotations:
+  # Dapr version compatibility
+  dapr.io/version: "1.12+"
+  # Kubernetes version compatibility
+  kubernetes.io/version: "1.28+"

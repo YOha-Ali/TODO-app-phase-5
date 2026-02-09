@@ -1,0 +1,25 @@
+{{- if .Values.configMaps.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: phase5-config
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app.kubernetes.io/name: phase5-config
+    app.kubernetes.io/part-of: phase5-services
+    app.kubernetes.io/version: {{ .Chart.AppVersion }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+data:
+  # Kafka topic names
+  KAFKA_TOPIC_TASK_CREATED: {{ .Values.configMaps.data.KAFKA_TOPIC_TASK_CREATED | quote }}
+  KAFKA_TOPIC_TASK_UPDATED: {{ .Values.configMaps.data.KAFKA_TOPIC_TASK_UPDATED | quote }}
+  KAFKA_TOPIC_TASK_COMPLETED: {{ .Values.configMaps.data.KAFKA_TOPIC_TASK_COMPLETED | quote }}
+  KAFKA_TOPIC_TASK_DELETED: {{ .Values.configMaps.data.KAFKA_TOPIC_TASK_DELETED | quote }}
+  KAFKA_TOPIC_REMINDER_SCHEDULED: {{ .Values.configMaps.data.KAFKA_TOPIC_REMINDER_SCHEDULED | quote }}
+  KAFKA_TOPIC_REMINDER_TRIGGERED: {{ .Values.configMaps.data.KAFKA_TOPIC_REMINDER_TRIGGERED | quote }}
+
+  # Dapr component names
+  DAPR_PUBSUB_NAME: {{ .Values.configMaps.data.DAPR_PUBSUB_NAME | quote }}
+  DAPR_STATESTORE_NAME: {{ .Values.configMaps.data.DAPR_STATESTORE_NAME | quote }}
+  DAPR_SECRETSTORE_NAME: {{ .Values.configMaps.data.DAPR_SECRETSTORE_NAME | quote }}
+{{- end }}

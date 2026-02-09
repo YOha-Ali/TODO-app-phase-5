@@ -1,0 +1,189 @@
+openapi: 3.0.3
+info:
+  title: Reminder Service API
+  description: API for managing reminder schedules for tasks with due dates
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8002
+    description: Local development
+  - url: http://reminder-service:8002
+    description: Kubernetes cluster
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      operationId: healthCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+
+  /reminders:
+    get:
+      summary: List user's reminder schedules
+      operationId: listReminders
+      tags:
+        - Reminders
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, sent, failed, cancelled]
+      responses:
+        '200':
+          description: List of reminder schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReminderSchedule'
+
+    post:
+      summary: Create a new reminder schedule
+      operationId: createReminder
+      tags:
+        - Reminders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReminderRequest'
+      responses:
+        '201':
+          description: Reminder schedule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderSchedule'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /reminders/{id}:
+    get:
+      summary: Get reminder schedule by ID
+      operationId: getReminder
+      tags:
+        - Reminders
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Reminder schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderSchedule'
+        '404':
+          description: Reminder not found
+
+    delete:
+      summary: Cancel reminder schedule
+      operationId: cancelReminder
+      tags:
+        - Reminders
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Reminder cancelled
+        '404':
+          description: Reminder not found
+
+components:
+  schemas:
+    ReminderSchedule:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 789
+        task_id:
+          type: integer
+          example: 123
+        user_id:
+          type: integer
+          example: 456
+        due_date:
+          type: string
+          format: date-time
+          example: "2026-02-10T18:00:00Z"
+        reminder_offsets:
+          type: array
+          items:
+            type: string
+          example: ["1h", "1d"]
+        status:
+          type: string
+          enum: [pending, sent, failed, cancelled]
+          example: "pending"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateReminderRequest:
+      type: object
+      required:
+        - task_id
+        - user_id
+        - due_date
+        - reminder_offsets
+      properties:
+        task_id:
+          type: integer
+          example: 123
+        user_id:
+          type: integer
+          example: 456
+        due_date:
+          type: string
+          format: date-time
+          example: "2026-02-10T18:00:00Z"
+        reminder_offsets:
+          type: array
+          items:
+            type: string
+          example: ["1h", "1d"]
+          description: Time offsets before due date (e.g., "1h" = 1 hour before)
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        detail:
+          type: string

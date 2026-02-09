@@ -1,0 +1,30 @@
+openapi: 3.0.0
+info:
+  title: "VOID-TASK API"
+  description: "API for the Stranger Things themed To-Do App"
+  version: "1.0.0"
+servers:
+  - url: "/api/v1"
+
+components:
+  schemas:
+    TaskBase:
+      type: object
+      properties:
+        title:
+          type: string
+        is_complete:
+          type: boolean
+          default: false
+    TaskCreate:
+      allOf:
+        - $ref: '#/components/schemas/TaskBase'
+    Task:
+      allOf:
+        - $ref: '#/components/schemas/TaskBase'
+        - type: object
+          properties:
+            id:
+              type: integer
+            user_id:
+              type: integer

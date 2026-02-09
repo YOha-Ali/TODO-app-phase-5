@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-backend
+  labels:
+    app: todo-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: todo-backend
+  template:
+    metadata:
+      labels:
+        app: todo-backend
+    spec:
+      containers:
+      - name: todo-backend
+        image: todo-backend:v5
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8000
+        env:
+        - name: SECRET_KEY
+          value: "a-very-secret-key-that-should-be-at-least-32-chars-long"
+        - name: ALGORITHM
+          value: "HS256"
+        - name: DATABASE_URL
+          value: "sqlite:////tmp/todo.db"
+        - name: GEMINI_API_KEY
+          value: "AIzaSyB3JLMR_wD0_nne8URgOgz-4iC93JOyc8k"
+        volumeMounts:
+        - name: db-storage
+          mountPath: /tmp
+      volumes:
+      - name: db-storage
+        emptyDir: {}

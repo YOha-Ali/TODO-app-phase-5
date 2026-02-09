@@ -1,0 +1,80 @@
+openapi: 3.0.0
+info:
+  title: AI Chatbot Assistant API
+  description: API for the AI Chatbot feature in the Todo application.
+  version: 1.0.0
+
+paths:
+  /chat:
+    post:
+      summary: "Send a prompt to the AI Chatbot"
+      description: "Receives a user prompt, sends it to the AI model, executes any necessary tool calls to manage tasks, and returns the AI's response along with the updated task list."
+      operationId: "ask_ai"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Query"
+      responses:
+        '200':
+          description: "Successful response from the AI"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        '500':
+          description: "Internal Server Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  schemas:
+    Query:
+      type: "object"
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: "string"
+          description: "The user's input to the chatbot."
+          example: "Please add a new task: Slay the griffin."
+
+    Task:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          example: 1
+        title:
+          type: "string"
+          example: "Slay the Griffin"
+        status:
+          type: "string"
+          example: "Open"
+
+    ChatResponse:
+      type: "object"
+      properties:
+        response:
+          type: "string"
+          description: "The textual response from the AI model."
+          example: "System: Contract added with ID 2."
+        tasks:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Task"
+
+    Error:
+      type: "object"
+      properties:
+        response:
+          type: "string"
+          description: "An error message."
+          example: "Witcher AI Error: ..."
+        tasks:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Task"

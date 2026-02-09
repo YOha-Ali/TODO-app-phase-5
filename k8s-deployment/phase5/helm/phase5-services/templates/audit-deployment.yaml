@@ -1,0 +1,104 @@
+{{- if .Values.audit.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.audit.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: {{ .Values.audit.name }}
+    app.kubernetes.io/name: {{ .Values.audit.name }}
+    app.kubernetes.io/part-of: phase5-services
+    app.kubernetes.io/version: {{ .Chart.AppVersion }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.audit.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Values.audit.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.audit.name }}
+        app.kubernetes.io/name: {{ .Values.audit.name }}
+        app.kubernetes.io/part-of: phase5-services
+      annotations:
+        # Dapr annotations
+        dapr.io/enabled: "true"
+        dapr.io/app-id: {{ .Values.audit.name }}
+        dapr.io/app-port: "{{ .Values.audit.service.targetPort }}"
+        dapr.io/app-protocol: {{ .Values.dapr.appProtocol }}
+        dapr.io/log-level: {{ .Values.dapr.logLevel }}
+        dapr.io/enable-metrics: "{{ .Values.dapr.metricsEnabled }}"
+        dapr.io/metrics-port: "{{ .Values.dapr.metricsPort }}"
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: {{ .Values.audit.name }}
+        image: "{{ .Values.image.registry }}/{{ .Values.audit.image.repository }}:{{ .Values.audit.image.tag | default .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.audit.service.targetPort }}
+          protocol: TCP
+        env:
+        {{- range .Values.audit.env }}
+        - name: {{ .name }}
+          value: {{ .value | quote }}
+        {{- end }}
+        # Database connection from secret
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.secrets.database.name }}
+              key: connectionString
+        # Kafka configuration from ConfigMap
+        - name: KAFKA_TOPIC_TASK_CREATED
+          valueFrom:
+            configMapKeyRef:
+              name: phase5-config
+              key: KAFKA_TOPIC_TASK_CREATED
+        - name: KAFKA_TOPIC_TASK_UPDATED
+          valueFrom:
+            configMapKeyRef:
+              name: phase5-config
+              key: KAFKA_TOPIC_TASK_UPDATED
+        - name: KAFKA_TOPIC_TASK_COMPLETED
+          valueFrom:
+            configMapKeyRef:
+              name: phase5-config
+              key: KAFKA_TOPIC_TASK_COMPLETED
+        - name: KAFKA_TOPIC_TASK_DELETED
+          valueFrom:
+            configMapKeyRef:
+              name: phase5-config
+              key: KAFKA_TOPIC_TASK_DELETED
+        - name: DAPR_PUBSUB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: phase5-config
+              key: DAPR_PUBSUB_NAME
+        {{- if .Values.audit.healthCheck.enabled }}
+        livenessProbe:
+          {{- toYaml .Values.audit.healthCheck.livenessProbe | nindent 10 }}
+        readinessProbe:
+          {{- toYaml .Values.audit.healthCheck.readinessProbe | nindent 10 }}
+        {{- end }}
+        resources:
+          {{- toYaml .Values.audit.resources | nindent 10 }}
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 10 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

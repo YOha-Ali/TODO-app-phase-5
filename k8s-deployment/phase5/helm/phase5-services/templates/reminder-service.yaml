@@ -1,0 +1,22 @@
+{{- if .Values.reminder.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.reminder.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: {{ .Values.reminder.name }}
+    app.kubernetes.io/name: {{ .Values.reminder.name }}
+    app.kubernetes.io/part-of: phase5-services
+    app.kubernetes.io/version: {{ .Chart.AppVersion }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  type: {{ .Values.reminder.service.type }}
+  ports:
+  - port: {{ .Values.reminder.service.port }}
+    targetPort: {{ .Values.reminder.service.targetPort }}
+    protocol: TCP
+    name: http
+  selector:
+    app: {{ .Values.reminder.name }}
+{{- end }}

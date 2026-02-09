@@ -1,0 +1,54 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kafka-pubsub
+  namespace: default
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+  # Kafka broker addresses (Redpanda Cloud)
+  - name: brokers
+    secretKeyRef:
+      name: kafka-secrets
+      key: brokers
+
+  # Authentication type
+  - name: authType
+    value: "password"
+
+  # SASL username
+  - name: saslUsername
+    secretKeyRef:
+      name: kafka-secrets
+      key: username
+
+  # SASL password
+  - name: saslPassword
+    secretKeyRef:
+      name: kafka-secrets
+      key: password
+
+  # SASL mechanism
+  - name: saslMechanism
+    value: "SCRAM-SHA-256"
+
+  # Max message size (1 MB)
+  - name: maxMessageBytes
+    value: "1048576"
+
+  # Consumer group
+  - name: consumerGroup
+    value: "phase5-services"
+
+  # Client ID
+  - name: clientID
+    value: "phase5-dapr-client"
+
+  # Initial offset (newest)
+  - name: initialOffset
+    value: "newest"
+
+  # Enable TLS
+  - name: enableTLS
+    value: "true"

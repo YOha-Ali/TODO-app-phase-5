@@ -1,0 +1,22 @@
+{{- if .Values.notification.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.notification.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: {{ .Values.notification.name }}
+    app.kubernetes.io/name: {{ .Values.notification.name }}
+    app.kubernetes.io/part-of: phase5-services
+    app.kubernetes.io/version: {{ .Chart.AppVersion }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  type: {{ .Values.notification.service.type }}
+  ports:
+  - port: {{ .Values.notification.service.port }}
+    targetPort: {{ .Values.notification.service.targetPort }}
+    protocol: TCP
+    name: http
+  selector:
+    app: {{ .Values.notification.name }}
+{{- end }}

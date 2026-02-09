@@ -1,0 +1,11 @@
+# Event Publishing Dependencies for Phase V
+# Install with: pip install -r backend/events/requirements-events.txt
+
+# Dapr Python SDK for pubsub, state, secrets, service invocation
+dapr>=1.12.0,<2.0.0
+
+# Pydantic for data validation and serialization (CloudEvents)
+pydantic>=2.5.0,<3.0.0
+
+# Optional: CloudEvents SDK for Python (if needed for advanced CloudEvents features)
+# cloudevents>=1.9.0,<2.0.0

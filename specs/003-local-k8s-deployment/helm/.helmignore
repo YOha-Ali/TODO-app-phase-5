@@ -1,0 +1,19 @@
+# Patterns to ignore when packaging Helm charts.
+.git/
+.gitignore
+.travis.yml
+.coveralls.yml
+appveyor.yml
+.gitlab-ci.yml
+circle.yml
+.circleci/
+spec/
+test/
+tests/
+*.swp
+*.swo
+*~
+*.orig
+*.rej
+*#
+#*#

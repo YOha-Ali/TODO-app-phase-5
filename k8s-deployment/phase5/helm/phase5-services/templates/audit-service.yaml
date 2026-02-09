@@ -1,0 +1,22 @@
+{{- if .Values.audit.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.audit.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: {{ .Values.audit.name }}
+    app.kubernetes.io/name: {{ .Values.audit.name }}
+    app.kubernetes.io/part-of: phase5-services
+    app.kubernetes.io/version: {{ .Chart.AppVersion }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  type: {{ .Values.audit.service.type }}
+  ports:
+  - port: {{ .Values.audit.service.port }}
+    targetPort: {{ .Values.audit.service.targetPort }}
+    protocol: TCP
+    name: http
+  selector:
+    app: {{ .Values.audit.name }}
+{{- end }}

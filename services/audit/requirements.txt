@@ -1,0 +1,26 @@
+# Audit Service - Python Dependencies
+
+# FastAPI framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+
+# Dapr SDK for pubsub
+dapr==1.12.0
+
+# Database and ORM
+sqlmodel==0.0.14
+psycopg2-binary==2.9.9
+alembic==1.13.0
+
+# Data validation and serialization
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# HTTP client
+httpx==0.25.2
+
+# Logging and monitoring
+python-json-logger==2.0.7
+
+# Utilities
+python-dateutil==2.8.2
